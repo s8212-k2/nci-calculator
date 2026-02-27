@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NICU Meds">
+<meta name="theme-color" content="#0a0f1a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>NICU Transport Medication Calculator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ── THEMES ─────────────────────────────────────────────────────────── */
+
+  /* DEFAULT: Dark Navy (original) */
+  :root, [data-theme="dark"] {
+    --bg: #0a0f1a;
+    --surface: #111827;
+    --surface2: #1a2436;
+    --border: #1e3a5f;
+    --accent: #00c896;
+    --accent2: #0ea5e9;
+    --input-bg: #162032;
+    --input-border: #1e4a7a;
+    --input-focus: #00c896;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+    --calc: #0f2940;
+    --calc-text: #38bdf8;
+    --header-bg: #0d1b2e;
+    --header-grad: linear-gradient(135deg, #0d2137 0%, #071526 100%);
+    --warning: #f59e0b;
+    --green-input: #052e1a;
+    --green-border: #065f46;
+    --green-text: #10b981;
+    --section-header: #0e1f35;
+    --table-head: #0b1929;
+    --group-row: #0c1f33;
+    --row-hover: rgba(14,165,233,0.04);
+    --row-border: rgba(30,58,95,0.4);
+    --shadow: 0 2px 20px rgba(0,0,0,0.3);
+  }
+
+  /* LIGHT */
+  [data-theme="light"] {
+    --bg: #f0f4f8;
+    --surface: #ffffff;
+    --surface2: #e8f0f8;
+    --border: #c8d8ea;
+    --accent: #059669;
+    --accent2: #0369a1;
+    --input-bg: #f0fdf4;
+    --input-border: #6ee7b7;
+    --input-focus: #059669;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --text-dim: #475569;
+    --calc: #eff6ff;
+    --calc-text: #0369a1;
+    --header-bg: #1e3a5f;
+    --header-grad: linear-gradient(135deg, #1e3a5f 0%, #0f2a47 100%);
+    --warning: #b45309;
+    --green-input: #f0fdf4;
+    --green-border: #6ee7b7;
+    --green-text: #065f46;
+    --section-header: #e0f0ff;
+    --table-head: #f8faff;
+    --group-row: #e8f4ff;
+    --row-hover: rgba(3,105,161,0.04);
+    --row-border: rgba(200,216,234,0.8);
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+
+  /* CLINICAL (soft warm white, clinical look) */
+  [data-theme="clinical"] {
+    --bg: #f5f5f0;
+    --surface: #ffffff;
+    --surface2: #fafaf7;
+    --border: #d4d0c8;
+    --accent: #2e7d32;
+    --accent2: #1565c0;
+    --input-bg: #f1fdf3;
+    --input-border: #81c784;
+    --input-focus: #2e7d32;
+    --text: #212121;
+    --text-muted: #757575;
+    --text-dim: #424242;
+    --calc: #e3f2fd;
+    --calc-text: #1565c0;
+    --header-bg: #1a237e;
+    --header-grad: linear-gradient(135deg, #1a237e 0%, #0d1559 100%);
+    --warning: #e65100;
+    --green-input: #f1fdf3;
+    --green-border: #81c784;
+    --green-text: #1b5e20;
+    --section-header: #e8eaf6;
+    --table-head: #fafafa;
+    --group-row: #e8eaf6;
+    --row-hover: rgba(21,101,192,0.04);
+    --row-border: rgba(212,208,200,0.8);
+    --shadow: 0 1px 8px rgba(0,0,0,0.1);
+  }
+
+  /* HIGH CONTRAST */
+  [data-theme="contrast"] {
+    --bg: #000000;
+    --surface: #0a0a0a;
+    --surface2: #111111;
+    --border: #444444;
+    --accent: #00ff99;
+    --accent2: #00ccff;
+    --input-bg: #001a0d;
+    --input-border: #00cc77;
+    --input-focus: #00ff99;
+    --text: #ffffff;
+    --text-muted: #aaaaaa;
+    --text-dim: #cccccc;
+    --calc: #001833;
+    --calc-text: #00ccff;
+    --header-bg: #000000;
+    --header-grad: linear-gradient(135deg, #001122 0%, #000000 100%);
+    --warning: #ffcc00;
+    --green-input: #001a0d;
+    --green-border: #00cc77;
+    --green-text: #00ff99;
+    --section-header: #0a1a0a;
+    --table-head: #050505;
+    --group-row: #0a1a2a;
+    --row-hover: rgba(0,204,255,0.06);
+    --row-border: rgba(68,68,68,0.6);
+    --shadow: 0 2px 20px rgba(0,255,150,0.05);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  button, input { touch-action: manipulation; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Sora', sans-serif;
+    min-height: 100vh;
+    padding: 0;
+    transition: background 0.25s, color 0.25s;
+  }
+
+  /* ── Theme Switcher ───────────────────────────────────────────────────── */
+  .theme-switcher {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+
+  .theme-toggle-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'Sora', sans-serif;
+    font-size: 0.8rem;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .theme-toggle-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .theme-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    z-index: 200;
+    min-width: 180px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .theme-switcher.open .theme-dropdown { display: block; }
+
+  .theme-option {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 16px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    transition: background 0.15s, color 0.15s;
+    border-bottom: 1px solid var(--border);
+    font-family: 'Sora', sans-serif;
+  }
+  .theme-option:last-child { border-bottom: none; }
+  .theme-option:hover { background: var(--surface2); color: var(--text); }
+  .theme-option.active { color: var(--accent); font-weight: 600; }
+  .theme-option.active::after { content: '✓'; margin-left: auto; color: var(--accent); }
+
+  .theme-swatch {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.15);
+    flex-shrink: 0;
+  }
+
+  /* Header */
+  .app-header {
+    background: var(--header-grad);
+    border-bottom: 2px solid var(--accent);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 24px rgba(0,200,150,0.08);
+    transition: background 0.25s;
+  }
+
+  .logo {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .header-text h1 {
+    font-size: 1.25rem; font-weight: 700; letter-spacing: 0.04em;
+    color: #fff;
+  }
+  .header-text p {
+    font-size: 0.72rem; color: rgba(255,255,255,0.5); font-family: 'DM Mono', monospace;
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+
+  .header-right {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .print-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'Sora', sans-serif;
+    font-size: 0.8rem;
+    transition: all 0.2s;
+  }
+  .print-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Main layout */
+  .container { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
+
+  /* Patient card */
+  .patient-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 28px;
+    margin-bottom: 28px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    box-shadow: var(--shadow);
+    transition: background 0.25s, border-color 0.25s;
+  }
+
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  .field-label {
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .input-green {
+    background: var(--green-input);
+    border: 1.5px solid var(--green-border);
+    border-radius: 8px;
+    color: var(--green-text);
+    font-family: 'Sora', sans-serif;
+    font-size: 1rem;
+    padding: 11px 14px;
+    width: 100%;
+    transition: all 0.2s;
+    outline: none;
+  }
+  .input-green:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,200,150,0.15);
+  }
+  .input-green::placeholder { color: var(--text-muted); }
+
+  /* Weight display with badge */
+  .weight-wrapper { position: relative; }
+  .weight-unit {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    font-family: 'DM Mono', monospace; font-size: 0.8rem;
+    color: var(--accent); font-weight: 500;
+  }
+
+  /* Medication table */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+    transition: background 0.25s, border-color 0.25s;
+  }
+
+  .section-title {
+    background: var(--section-header);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    font-size: 0.78rem;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::before {
+    content: '';
+    width: 8px; height: 8px;
+    background: var(--accent2);
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Med rows */
+  .med-table { width: 100%; border-collapse: collapse; }
+
+  .med-table thead tr {
+    background: var(--table-head);
+    border-bottom: 2px solid var(--border);
+  }
+  .med-table th {
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 0.68rem;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .med-table tbody tr {
+    border-bottom: 1px solid var(--row-border);
+    transition: background 0.15s;
+  }
+  .med-table tbody tr:hover { background: var(--row-hover); }
+  .med-table tbody tr:last-child { border-bottom: none; }
+
+  /* Group header rows */
+  .group-header td {
+    background: var(--group-row);
+    color: var(--accent2);
+    font-weight: 600;
+    font-size: 0.82rem;
+    padding: 10px 12px 6px;
+    border-top: 1px solid var(--border);
+  }
+  .group-header .drug-info {
+    font-size: 0.7rem; color: var(--text-muted);
+    font-family: 'DM Mono', monospace; font-weight: 400;
+    display: block; margin-top: 2px;
+  }
+
+  .med-table td { padding: 9px 12px; vertical-align: middle; }
+
+  .drug-name { font-weight: 500; font-size: 0.88rem; color: var(--text); }
+  .drug-formulation {
+    font-size: 0.68rem; color: var(--text-muted);
+    font-family: 'DM Mono', monospace; margin-top: 2px;
+  }
+
+  .route-badge {
+    display: inline-block;
+    background: rgba(14,165,233,0.12);
+    border: 1px solid rgba(14,165,233,0.25);
+    color: var(--accent2);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  .var-dose {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+  }
+
+  /* Variable dose input (green) */
+  .dose-input-green {
+    background: var(--green-input);
+    border: 1.5px solid var(--green-border);
+    border-radius: 6px;
+    color: var(--green-text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    padding: 6px 10px;
+    width: 80px;
+    text-align: center;
+    outline: none;
+    transition: all 0.2s;
+  }
+  .dose-input-green:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,200,150,0.15);
+  }
+
+  /* Calculated output */
+  .calc-output {
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .calc-value {
+    background: var(--calc);
+    border: 1px solid rgba(56,189,248,0.2);
+    border-radius: 6px;
+    color: var(--calc-text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+    font-weight: 500;
+    padding: 6px 12px;
+    min-width: 80px;
+    text-align: center;
+    letter-spacing: 0.03em;
+  }
+  .calc-value.zero { color: var(--text-muted); }
+  .calc-unit {
+    font-size: 0.7rem; color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Comments */
+  .comment-text {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+    max-width: 340px;
+  }
+  .comment-text strong { color: var(--warning); font-weight: 600; }
+
+  /* Dextrose section */
+  .dextrose-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    padding: 16px 20px;
+  }
+  .dextrose-card {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .dextrose-card h4 {
+    font-family: 'DM Mono', monospace; font-size: 0.8rem;
+    color: var(--accent); margin-bottom: 4px;
+  }
+  .dextrose-card p {
+    font-size: 0.75rem; color: var(--text-muted); line-height: 1.4;
+  }
+
+  /* Color code section */
+  .color-code {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-top: 20px;
+  }
+  .color-code h3 {
+    font-size: 0.78rem; font-family: 'DM Mono', monospace;
+    letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent2);
+    margin-bottom: 12px;
+  }
+  .color-code-items { display: flex; gap: 16px; flex-wrap: wrap; }
+  .color-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.82rem; color: var(--text-dim);
+  }
+  .color-dot { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+
+  /* Legend */
+  .legend {
+    display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap;
+    padding: 0 4px;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.75rem; color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+  .legend-box {
+    width: 20px; height: 16px; border-radius: 4px;
+  }
+  .legend-green { background: var(--green-input); border: 1.5px solid var(--green-border); }
+  .legend-blue { background: var(--calc); border: 1px solid rgba(56,189,248,0.2); }
+
+  /* Print */
+  @media print {
+    body { background: white; color: black; }
+    .app-header { position: static; background: #1e3a5f; }
+    .header-right { display: none; }
+    .section, .patient-card { border: 1px solid #ccc; box-shadow: none; }
+  }
+
+  /* ── RESPONSIVE — Mobile, Tablet, Desktop ─────────────────────────── */
+
+  /* Tablet landscape + small desktop (≤1024px) */
+  @media (max-width: 1024px) {
+    .container { padding: 20px 16px; }
+    .comment-text { max-width: 220px; }
+  }
+
+  /* Tablet portrait (≤768px) */
+  @media (max-width: 768px) {
+    .app-header { padding: 14px 16px; gap: 10px; flex-wrap: wrap; }
+    .header-text h1 { font-size: 1rem; }
+    .header-text p { display: none; }
+    .header-right { gap: 6px; flex-wrap: wrap; }
+    .print-btn { padding: 6px 10px; font-size: 0.72rem; }
+    #headerPatientName { font-size: 0.72rem; padding: 5px 10px; }
+    .theme-toggle-btn { padding: 6px 10px; font-size: 0.72rem; }
+
+    .patient-card { grid-template-columns: 1fr; gap: 14px; padding: 16px; }
+    .container { padding: 16px 12px; }
+
+    /* Make tables horizontally scrollable on tablet */
+    .section { overflow: hidden; }
+    .med-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .med-table { min-width: 600px; }
+
+    .med-table th, .med-table td { padding: 8px 10px; }
+    .comment-text { font-size: 0.68rem; max-width: 180px; }
+
+    .dextrose-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* Mobile (≤480px) */
+  @media (max-width: 480px) {
+    .app-header { padding: 12px 12px; }
+    .logo { width: 36px; height: 36px; font-size: 18px; }
+    .header-text h1 { font-size: 0.88rem; }
+    .header-right { width: 100%; justify-content: flex-start; margin-top: 4px; }
+    #headerPatientName { display: none; } /* hide on very small to save space */
+
+    .container { padding: 12px 8px; }
+    .patient-card { padding: 14px 12px; border-radius: 10px; }
+    .input-green { font-size: 0.9rem; padding: 10px 12px; }
+
+    /* Horizontally scrollable table with scroll hint */
+    .section { border-radius: 10px; }
+    .med-table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+    }
+    .med-table-wrap::after {
+      content: '← scroll →';
+      display: block;
+      text-align: center;
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      padding: 4px 0 2px;
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.06em;
+    }
+    .med-table { min-width: 560px; }
+
+    /* Smaller fonts in table */
+    .drug-name { font-size: 0.78rem; }
+    .drug-formulation { font-size: 0.62rem; }
+    .med-table th { font-size: 0.6rem; padding: 8px 8px; }
+    .med-table td { padding: 7px 8px; }
+    .comment-text { font-size: 0.65rem; max-width: 150px; }
+
+    .calc-value { min-width: 60px; font-size: 0.8rem; padding: 5px 8px; }
+    .dose-input-green { width: 64px; font-size: 0.78rem; padding: 5px 7px; }
+
+    .section-title { font-size: 0.7rem; padding: 10px 12px; }
+    .dextrose-grid { grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; }
+    .dextrose-card { padding: 10px 12px; }
+
+    .legend { gap: 12px; }
+    .legend-item { font-size: 0.68rem; }
+
+    .color-code { padding: 14px 16px; border-radius: 10px; }
+    .color-code-items { gap: 10px; }
+    .color-item { font-size: 0.75rem; }
+
+    .theme-dropdown { right: auto; left: 0; min-width: 160px; }
+    .print-btn { font-size: 0.68rem; padding: 6px 8px; }
+  }
+
+  /* Extra small (≤360px — small Android phones) */
+  @media (max-width: 360px) {
+    .app-header { padding: 10px 10px; }
+    .header-text h1 { font-size: 0.78rem; }
+    .logo { width: 30px; height: 30px; font-size: 15px; }
+    .print-btn { font-size: 0.62rem; padding: 5px 7px; }
+    .theme-toggle-btn { font-size: 0.62rem; padding: 5px 7px; }
+    .container { padding: 10px 6px; }
+  }
+
+  /* iOS Safari — fix input zoom (font-size must be ≥16px on focus) */
+  @media (max-width: 768px) {
+    .input-green, .dose-input-green {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Touch — increase tap targets */
+  @media (hover: none) and (pointer: coarse) {
+    .theme-option { padding: 14px 16px; }
+    .print-btn { min-height: 40px; }
+    .theme-toggle-btn { min-height: 40px; }
+    .dose-input-green { min-height: 40px; }
+    .input-green { min-height: 48px; }
+  }
+
+  /* Side badges */
+  .side-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-family: 'DM Mono', monospace; font-size: 0.6rem;
+    padding: 2px 7px; border-radius: 4px;
+    font-weight: 700; letter-spacing: 0.08em;
+    white-space: nowrap; margin-left: 6px; vertical-align: middle;
+  }
+  .side-a { background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #ef4444; }
+  .side-b { background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.4); color: #60a5fa; }
+  .side-neutral { background: rgba(148,163,184,0.15); border: 1px solid rgba(148,163,184,0.3); color: var(--text-muted); }
+  .cold-pack { background: rgba(147,197,253,0.2); border: 1px solid rgba(147,197,253,0.4); color: #93c5fd; }
+
+  /* Cold pack row — subtle icy blue tint (white rows in original Excel) */
+  tr.row-cold-pack td { border-left: 3px solid rgba(147,197,253,0.5); background: rgba(147,197,253,0.04); }
+  tr.row-cold-pack td:first-child { border-left: 3px solid #93c5fd; }
+
+  /* Row highlight by side */
+  tr.row-side-a td { border-left: 3px solid rgba(239,68,68,0.5); }
+  tr.row-side-b td { border-left: 3px solid rgba(59,130,246,0.5); }
+  tr.row-side-a td:first-child { border-left: 3px solid #ef4444; }
+  tr.row-side-b td:first-child { border-left: 3px solid #3b82f6; }
+
+  /* Side filter bar */
+  .side-filter {
+    display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center;
+  }
+  .side-filter-label {
+    font-family: 'DM Mono', monospace; font-size: 0.7rem;
+    color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase;
+    margin-right: 4px;
+  }
+  .filter-btn {
+    background: transparent;
+    border: 1.5px solid var(--border);
+    color: var(--text-dim);
+    padding: 5px 14px; border-radius: 20px;
+    cursor: pointer; font-size: 0.75rem;
+    font-family: 'DM Mono', monospace;
+    transition: all 0.2s; letter-spacing: 0.04em;
+  }
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active-all  { border-color: var(--accent); color: var(--accent); background: rgba(0,200,150,0.08); }
+  .filter-btn.active-a    { border-color: #ef4444; color: #ef4444; background: rgba(239,68,68,0.08); }
+  .filter-btn.active-b    { border-color: #3b82f6; color: #60a5fa; background: rgba(59,130,246,0.08); }
+  .filter-btn.active-cold { border-color: #93c5fd; color: #93c5fd; background: rgba(147,197,253,0.1); }
+
+  /* Hidden rows during filter */
+  tr.side-hidden { display: none; }
+
+  @keyframes calcFlash {
+    0% { background: rgba(0,200,150,0.25); }
+    100% { background: var(--calc); }
+  }
+  .calc-value.updated { animation: calcFlash 0.4s ease-out; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="logo">🍼</div>
+  <div class="header-text">
+    <h1>NICU Transport Medication Calculator</h1>
+    <p>Weight-Based Dosing Reference · Neonatal Critical Care</p>
+  </div>
+  <div class="header-right">
+    <span id="headerPatientName" style="font-family:'DM Mono',monospace;font-size:0.8rem;color:#00c896;background:rgba(0,200,150,0.08);border:1px solid rgba(0,200,150,0.25);border-radius:6px;padding:6px 14px;letter-spacing:0.04em;white-space:nowrap;"></span>
+
+    <!-- Theme switcher -->
+    <div class="theme-switcher" id="themeSwitcher">
+      <button class="theme-toggle-btn" onclick="toggleThemeMenu(event)">
+        <span id="themeIcon">🌙</span> Theme
+      </button>
+      <div class="theme-dropdown" id="themeDropdown">
+        <div class="theme-option active" data-theme="dark" onclick="setTheme('dark',this)">
+          <span class="theme-swatch" style="background:linear-gradient(135deg,#0a0f1a,#00c896)"></span>
+          Dark Navy
+        </div>
+        <div class="theme-option" data-theme="light" onclick="setTheme('light',this)">
+          <span class="theme-swatch" style="background:linear-gradient(135deg,#f0f4f8,#059669)"></span>
+          Light
+        </div>
+        <div class="theme-option" data-theme="clinical" onclick="setTheme('clinical',this)">
+          <span class="theme-swatch" style="background:linear-gradient(135deg,#ffffff,#2e7d32)"></span>
+          Clinical
+        </div>
+        <div class="theme-option" data-theme="contrast" onclick="setTheme('contrast',this)">
+          <span class="theme-swatch" style="background:linear-gradient(135deg,#000000,#00ff99)"></span>
+          High Contrast
+        </div>
+      </div>
+    </div>
+
+    <button class="print-btn" onclick="downloadExcel()">⬇ Excel</button>
+    <button class="print-btn" onclick="downloadHTML()">⬇ HTML</button>
+    <button class="print-btn" onclick="window.print()">⎙ Print / PDF</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Patient Info -->
+  <div class="patient-card">
+    <div class="field-group">
+      <label class="field-label" for="patientName">Patient Name</label>
+      <input class="input-green" id="patientName" type="text" value="John Doe" placeholder="Enter patient name" oninput="updateHeaderName()" />
+    </div>
+    <div class="field-group">
+      <label class="field-label" for="weightKg">Weight (kg) — drives all calculations</label>
+      <div class="weight-wrapper">
+        <input class="input-green" id="weightKg" type="number" step="0.01" min="0.1" max="20" value="2" placeholder="e.g. 1.5" oninput="recalcAll()" />
+        <span class="weight-unit">kg</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legend + Side Filter -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-box legend-green"></div> User Input (variable)</div>
+    <div class="legend-item"><div class="legend-box legend-blue"></div> Calculated (auto)</div>
+    <div class="legend-item"><span class="side-badge side-a">SIDE A</span> Side A medicines</div>
+    <div class="legend-item"><span class="side-badge side-b">SIDE B</span> Side B medicines</div>
+    <div class="legend-item"><span class="side-badge cold-pack">❄ COLD PACK</span> Cold pack storage (white rows in original)</div>
+  </div>
+
+  <!-- Side Filter -->
+  <div class="side-filter">
+    <span class="side-filter-label">Filter by side:</span>
+    <button class="filter-btn active-all" id="filterAll" onclick="filterSide('all')">All Medicines</button>
+    <button class="filter-btn" id="filterA" onclick="filterSide('a')">🔴 Side A only</button>
+    <button class="filter-btn" id="filterB" onclick="filterSide('b')">🔵 Side B only</button>
+    <button class="filter-btn" id="filterCold" onclick="filterSide('cold')">❄ Cold Pack only</button>
+  </div>
+
+  <!-- ANTIBIOTICS -->
+  <div class="section">
+    <div class="section-title">Antibiotics</div>
+    <div class="med-table-wrap"><table class="med-table">
+      <thead>
+        <tr>
+          <th style="width:26%">Drug</th>
+          <th style="width:7%">Route</th>
+          <th style="width:16%">Variable Dose</th>
+          <th style="width:12%">Dose</th>
+          <th>Comments</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="row-side-a" data-side="a">
+          <td><div class="drug-name">Ampicillin <span class="side-badge side-a">SIDE A</span></div><div class="drug-formulation">250 mg vial</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td><span class="var-dose">100 mg/kg</span></td>
+          <td>
+            <div class="calc-output">
+              <span class="calc-value" id="calc_ampicillin">—</span>
+              <span class="calc-unit">mg</span>
+            </div>
+          </td>
+          <td><div class="comment-text">Dilute with 5 mL sterile water (50 mg/mL). <strong>Over 15 min</strong>; Q12H. <strong>Incompatible with Dopamine.</strong></div></td>
+        </tr>
+        <tr class="row-side-a" data-side="a">
+          <td><div class="drug-name">Gentamicin <span class="side-badge side-a">SIDE A</span></div><div class="drug-formulation">20 mg/2 mL vial</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td><span class="var-dose">5 mg/kg</span></td>
+          <td>
+            <div class="calc-output">
+              <span class="calc-value" id="calc_gentamicin">—</span>
+              <span class="calc-unit">mg</span>
+            </div>
+          </td>
+          <td><div class="comment-text">Mix 2 mL with 8 mL NS → 2 mg/mL. Administer over 1 hour.</div></td>
+        </tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <!-- CARDIAC MEDICATIONS -->
+  <div class="section">
+    <div class="section-title">Cardiac Medications</div>
+    <div class="med-table-wrap"><table class="med-table">
+      <thead>
+        <tr>
+          <th style="width:26%">Drug</th>
+          <th style="width:7%">Route</th>
+          <th style="width:16%">Variable Dose</th>
+          <th style="width:12%">Dose</th>
+          <th>Comments</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Atropine — SIDE A -->
+        <tr class="row-side-a" data-side="a">
+          <td><div class="drug-name">Atropine Sulfate <span class="side-badge side-a">SIDE A</span></div><div class="drug-formulation">1 mg/10 mL syringe (0.1 mg/mL)</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td><span class="var-dose">0.02 mg/kg</span></td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_atropine">—</span><span class="calc-unit">mg</span></div></td>
+          <td><div class="comment-text">0.02 mg/kg; can repeat in 15 min, once only. Used for sinus bradycardia reversal.</div></td>
+        </tr>
+
+        <!-- Dobutamine — SIDE B -->
+        <tr class="row-side-b" data-side="b">
+          <td><div class="drug-name">Dobutamine <span class="side-badge side-b">SIDE B</span></div><div class="drug-formulation">250 mg/20 mL vial (12.5 mg/mL, 4 mL=50 mg)</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <input class="dose-input-green" id="dose_dobutamine" type="number" value="10" min="2" max="25" step="1" oninput="recalcAll()" />
+              <span class="var-dose">mcg/kg/min</span>
+            </div>
+          </td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_dobutamine">—</span><span class="calc-unit">mL/hr</span></div></td>
+          <td><div class="comment-text">Mix 4 mL Dobutamine + 21 mL D5W → 2 mg/mL on smart pump. Dose: 2–25 mcg/kg/min.</div></td>
+        </tr>
+
+        <!-- Dopamine — SIDE A -->
+        <tr class="row-side-a" data-side="a">
+          <td><div class="drug-name">Dopamine <span class="side-badge side-a">SIDE A</span></div><div class="drug-formulation">400 mg/250 mL bag (1.6 mg/mL on smart pump)</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <input class="dose-input-green" id="dose_dopamine" type="number" value="10" min="2" max="20" step="1" oninput="recalcAll()" />
+              <span class="var-dose">mcg/kg/min</span>
+            </div>
+          </td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_dopamine">—</span><span class="calc-unit">mL/hr</span></div></td>
+          <td><div class="comment-text">Dose: 2–20 mcg/kg/min. <strong>Do NOT infuse through UAC.</strong></div></td>
+        </tr>
+
+        <!-- Alprostadil — NEUTRAL (Both sides / as needed) -->
+        <tr class="group-header" data-side="cold">
+          <td colspan="5">
+            Alprostadil (Prostaglandin E) <span class="side-badge cold-pack">❄ COLD PACK</span>
+            <span class="drug-info">500 mcg (0.5 mg/1 mL ampule) · Dilute: Mix 500 mcg (1 mL) in 49 mL D5W or NS = 10 mcg/mL · Rate = dose × weight × 60 ÷ 10</span>
+          </td>
+        </tr>
+        <tr class="row-cold-pack" data-side="cold">
+          <td><div class="drug-name">Alprostadil <span class="side-badge cold-pack">❄ COLD</span></div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td><span class="var-dose">0.01 mcg/kg/min</span></td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_alpro1">—</span><span class="calc-unit">mL/hr</span></div></td>
+          <td><div class="comment-text">Used to keep PDA patent in CHD. <strong>Watch for apnea — intubate when transporting.</strong></div></td>
+        </tr>
+        <tr class="row-cold-pack" data-side="cold">
+          <td><div class="drug-name">Alprostadil</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td><span class="var-dose">0.02 mcg/kg/min</span></td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_alpro2">—</span><span class="calc-unit">mL/hr</span></div></td>
+          <td></td>
+        </tr>
+        <tr class="row-cold-pack" data-side="cold">
+          <td><div class="drug-name">Alprostadil</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td><span class="var-dose">0.03 mcg/kg/min</span></td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_alpro3">—</span><span class="calc-unit">mL/hr</span></div></td>
+          <td></td>
+        </tr>
+        <tr class="row-cold-pack" data-side="cold">
+          <td><div class="drug-name">Alprostadil</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td><span class="var-dose">0.04 mcg/kg/min</span></td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_alpro4">—</span><span class="calc-unit">mL/hr</span></div></td>
+          <td></td>
+        </tr>
+        <tr class="row-cold-pack" data-side="cold">
+          <td><div class="drug-name">Alprostadil</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td><span class="var-dose">0.05 mcg/kg/min</span></td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_alpro5">—</span><span class="calc-unit">mL/hr</span></div></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <!-- METABOLIC / ELECTROLYTES -->
+  <div class="section">
+    <div class="section-title">Metabolic &amp; Electrolytes</div>
+    <div class="med-table-wrap"><table class="med-table">
+      <thead>
+        <tr>
+          <th style="width:26%">Drug</th>
+          <th style="width:7%">Route</th>
+          <th style="width:16%">Variable Dose</th>
+          <th style="width:12%">Dose</th>
+          <th>Comments</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Calcium Gluconate — SIDE A -->
+        <tr class="group-header" data-side="a">
+          <td colspan="5">
+            Calcium Gluconate 10% <span class="side-badge side-a">SIDE A</span>
+            <span class="drug-info">100 mg calcium gluconate/mL · Dilute 1:1 in D5W/D10/NS → 50 mg/mL · Infuse over 30 min, pause if HR &lt;100 BPM</span>
+          </td>
+        </tr>
+        <tr class="row-side-a" data-side="a">
+          <td><div class="drug-name">Calcium Gluconate 10% <span class="side-badge side-a">SIDE A</span></div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td><span class="var-dose">100 mg/kg</span></td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_cag100">—</span><span class="calc-unit">mg</span></div></td>
+          <td><div class="comment-text">Watch for infiltration.</div></td>
+        </tr>
+        <tr class="row-side-a" data-side="a">
+          <td><div class="drug-name">Calcium Gluconate 10%</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td><span class="var-dose">200 mg/kg</span></td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_cag200">—</span><span class="calc-unit">mg</span></div></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <!-- DEXTROSE -->
+  <div class="section">
+    <div class="section-title">50% Dextrose — Concentration Mixing Guide <span class="side-badge side-a" style="vertical-align:middle;">SIDE A</span></div>
+    <div class="dextrose-grid">
+      <div class="dextrose-card"><h4>D12%</h4><p>Mix 57 mL D10 with 3 mL D50</p></div>
+      <div class="dextrose-card"><h4>D14%</h4><p>Mix 54 mL D10 with 6 mL D50</p></div>
+      <div class="dextrose-card"><h4>D16%</h4><p>Mix 51 mL D10 with 9 mL D50</p></div>
+      <div class="dextrose-card"><h4>D20%</h4><p>Mix 45 mL D10 with 15 mL D50</p></div>
+    </div>
+  </div>
+
+  <!-- EMERGENCY / RESUSCITATION -->
+  <div class="section">
+    <div class="section-title">Emergency &amp; Resuscitation</div>
+    <div class="med-table-wrap"><table class="med-table">
+      <thead>
+        <tr>
+          <th style="width:26%">Drug</th>
+          <th style="width:7%">Route</th>
+          <th style="width:16%">Variable Dose</th>
+          <th style="width:12%">Dose</th>
+          <th>Comments</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Epinephrine — ALL 3 ROWS CONFIRMED SIDE B (tint:-0.15) -->
+        <tr class="group-header row-side-b" data-side="b">
+          <td colspan="5">
+            Epinephrine <span class="side-badge side-b">SIDE B</span>
+            <span class="drug-info">1:10,000 (0.1 mg/mL)</span>
+          </td>
+        </tr>
+        <tr class="row-side-b" data-side="b">
+          <td><div class="drug-name">Epinephrine <span class="side-badge side-b">SIDE B</span></div><div class="drug-formulation">IV / IO — Initial dose</div></td>
+          <td><span class="route-badge">IV/IO</span></td>
+          <td><span class="var-dose">0.2 mL/kg</span></td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_epi1">—</span><span class="calc-unit">mL</span></div></td>
+          <td><div class="comment-text">Give undiluted. Flush with NS after.</div></td>
+        </tr>
+        <tr class="row-side-b" data-side="b">
+          <td><div class="drug-name">Epinephrine</div><div class="drug-formulation">IV / IO — Subsequent dose</div></td>
+          <td><span class="route-badge">IV/IO</span></td>
+          <td><span class="var-dose">0.3 mL/kg</span></td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_epi2">—</span><span class="calc-unit">mL</span></div></td>
+          <td></td>
+        </tr>
+        <tr class="row-side-b" data-side="b">
+          <td><div class="drug-name">Epinephrine</div><div class="drug-formulation">ETT — Endotracheal</div></td>
+          <td><span class="route-badge">ETT</span></td>
+          <td><span class="var-dose">1 mL/kg</span></td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_epi3">—</span><span class="calc-unit">mL</span></div></td>
+          <td><div class="comment-text"><strong>Only if IV/IO not available.</strong> Follow with 5 PPV breaths.</div></td>
+        </tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <!-- SEDATION / ANALGESIA -->
+  <div class="section">
+    <div class="section-title">Sedation &amp; Analgesia</div>
+    <div class="med-table-wrap"><table class="med-table">
+      <thead>
+        <tr>
+          <th style="width:26%">Drug</th>
+          <th style="width:7%">Route</th>
+          <th style="width:16%">Variable Dose</th>
+          <th style="width:12%">Dose</th>
+          <th>Comments</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Ativan — NEUTRAL (both sides) -->
+        <tr class="row-cold-pack" data-side="cold">
+          <td><div class="drug-name">Ativan (Lorazepam) <span class="side-badge cold-pack">❄ COLD</span></div><div class="drug-formulation">2 mg/mL</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td><span class="var-dose">0.1 mg/kg</span></td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_ativan">—</span><span class="calc-unit">mg</span></div></td>
+          <td><div class="comment-text">IV push; Q6H. Monitor for respiratory depression. Anticonvulsant, onset ~5 min.</div></td>
+        </tr>
+        <!-- Fentanyl — NEUTRAL (both sides) -->
+        <tr class="row-cold-pack" data-side="cold">
+          <td><div class="drug-name">Fentanyl <span class="side-badge cold-pack">❄ COLD</span></div><div class="drug-formulation">100 mcg/2 mL</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <input class="dose-input-green" id="dose_fentanyl" type="number" value="2" min="1" max="4" step="0.5" oninput="recalcAll()" />
+              <span class="var-dose">mcg/kg</span>
+            </div>
+          </td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_fentanyl">—</span><span class="calc-unit">mcg</span></div></td>
+          <td><div class="comment-text">Dilute 1 mL Fentanyl + 4 mL NS → 10 mcg/mL. Slow IV push. Dose: 1–4 mcg/kg.</div></td>
+        </tr>
+        <!-- Vecuronium — SIDE B -->
+        <tr class="row-side-b" data-side="b">
+          <td><div class="drug-name">Vecuronium Bromide <span class="side-badge side-b">SIDE B</span></div><div class="drug-formulation">10 mg vial</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <input class="dose-input-green" id="dose_vecuronium" type="number" value="0.03" min="0.03" max="0.15" step="0.01" oninput="recalcAll()" />
+              <span class="var-dose">mg/kg</span>
+            </div>
+          </td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_vecuronium">—</span><span class="calc-unit">mg</span></div></td>
+          <td><div class="comment-text">Dilute with 10 mL NS → 1 mg/mL. IV push over 1–2 min. Dose: 0.03–0.15 mg/kg.</div></td>
+        </tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <!-- ANTICONVULSANTS -->
+  <div class="section">
+    <div class="section-title">Anticonvulsants</div>
+    <div class="med-table-wrap"><table class="med-table">
+      <thead>
+        <tr>
+          <th style="width:26%">Drug</th>
+          <th style="width:7%">Route</th>
+          <th style="width:16%">Variable Dose</th>
+          <th style="width:12%">Dose</th>
+          <th>Comments</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Levetiracetam — SIDE A -->
+        <tr class="row-side-a" data-side="a">
+          <td><div class="drug-name">Levetiracetam (Keppra) <span class="side-badge side-a">SIDE A</span></div><div class="drug-formulation">500 mg/5 mL vial</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <input class="dose-input-green" id="dose_keppra" type="number" value="50" min="20" max="60" step="5" oninput="recalcAll()" />
+              <span class="var-dose">mg/kg</span>
+            </div>
+          </td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_keppra">—</span><span class="calc-unit">mg</span></div></td>
+          <td><div class="comment-text">Mix 4.5 mL Keppra + 25.5 mL NS → 15 mg/mL. Over 15 min. Dose: 20–60 mg/kg.</div></td>
+        </tr>
+        <!-- Phenobarbital — SIDE B -->
+        <tr class="row-side-b" data-side="b">
+          <td><div class="drug-name">Phenobarbital Sodium <span class="side-badge side-b">SIDE B</span></div><div class="drug-formulation">65 mg/1 mL vial</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <input class="dose-input-green" id="dose_phenobarb" type="number" value="20" min="20" max="40" step="5" oninput="recalcAll()" />
+              <span class="var-dose">mg/kg</span>
+            </div>
+          </td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_phenobarb">—</span><span class="calc-unit">mg</span></div></td>
+          <td><div class="comment-text">Mix 1 mL phenobarb + 5.5 mL NS/D5W/D10. Over 15 min. Dose: 20 mg/kg.</div></td>
+        </tr>
+        <!-- Fosphenytoin — SIDE B -->
+        <tr class="row-side-b" data-side="b">
+          <td><div class="drug-name">Fosphenytoin <span class="side-badge side-b">SIDE B</span></div><div class="drug-formulation">100 mg PE/2 mL vial</div></td>
+          <td><span class="route-badge">IV</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <input class="dose-input-green" id="dose_fosphenytoin" type="number" value="10" min="10" max="20" step="5" oninput="recalcAll()" />
+              <span class="var-dose">mg/kg</span>
+            </div>
+          </td>
+          <td><div class="calc-output"><span class="calc-value" id="calc_fosphenytoin">—</span><span class="calc-unit">mg</span></div></td>
+          <td><div class="comment-text">Mix 2 mL Fosphenytoin + 8 mL NS → 10 mg/mL. Loading dose: 20 mg/kg.</div></td>
+        </tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <!-- Color Code — from Excel rows 33-36 -->
+  <div class="color-code">
+    <h3>Color Code Reference (matched to original spreadsheet)</h3>
+    <div class="color-code-items">
+      <div class="color-item">
+        <div class="color-dot" style="background:#ef4444;"></div>
+        <strong style="color:#ef4444;">Side A</strong> (dark grey rows) — Ampicillin, Atropine, Calcium Gluconate, 50% Dextrose, Dopamine, Gentamicin, Levetiracetam
+      </div>
+      <div class="color-item" style="margin-top:8px;">
+        <div class="color-dot" style="background:#3b82f6;"></div>
+        <strong style="color:#60a5fa;">Side B</strong> (medium grey rows) — Dobutamine, Epinephrine (IV/IO + ETT), Phenobarbital, Fosphenytoin, Vecuronium
+      </div>
+      <div class="color-item" style="margin-top:8px;">
+        <div class="color-dot" style="background:#93c5fd; border: 1px solid #93c5fd;"></div>
+        <strong style="color:#93c5fd;">❄ Cold Pack</strong> (white rows in original) — Ativan, Alprostadil / Prostaglandin E (all 5 doses), Fentanyl
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Copyright Footer -->
+<footer style="
+  background: var(--header-grad);
+  border-top: 1px solid var(--border);
+  padding: 18px 32px;
+  text-align: center;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem;
+  color: rgba(255,255,255,0.45);
+  letter-spacing: 0.06em;
+  margin-top: 12px;
+">
+  <span style="color:var(--accent);font-weight:600;letter-spacing:0.1em;">HK24X7</span>
+  &nbsp;·&nbsp;
+  © <span id="cpYear"></span> HK24X7. All Rights Reserved.
+  &nbsp;·&nbsp;
+  NICU Transport Medication Calculator
+</footer>
+
+<script>document.getElementById('cpYear').textContent = new Date().getFullYear();</script>
+
+<script>
+// ── Side Filter ────────────────────────────────────────────────
+function filterSide(side) {
+  document.getElementById('filterAll').className  = 'filter-btn' + (side==='all'  ? ' active-all'  : '');
+  document.getElementById('filterA').className    = 'filter-btn' + (side==='a'    ? ' active-a'    : '');
+  document.getElementById('filterB').className    = 'filter-btn' + (side==='b'    ? ' active-b'    : '');
+  document.getElementById('filterCold').className = 'filter-btn' + (side==='cold' ? ' active-cold' : '');
+
+  document.querySelectorAll('tr[data-side]').forEach(tr => {
+    const rowSide = tr.getAttribute('data-side');
+    if (side === 'all') {
+      tr.classList.remove('side-hidden');
+    } else {
+      tr.classList.toggle('side-hidden', rowSide !== side);
+    }
+  });
+}
+
+function fmt(val, decimals = 2) {
+  if (!isFinite(val) || isNaN(val)) return '—';
+  const n = parseFloat(val.toFixed(decimals));
+  return n === 0 ? '0' : n.toString();
+}
+
+function setCalc(id, val, decimals = 2) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const formatted = fmt(val, decimals);
+  el.textContent = formatted;
+  el.classList.toggle('zero', formatted === '0' || formatted === '—');
+  // Flash animation
+  el.classList.remove('updated');
+  void el.offsetWidth; // reflow
+  el.classList.add('updated');
+}
+
+function recalcAll() {
+  const w = parseFloat(document.getElementById('weightKg').value) || 0;
+
+  // Variable dose inputs
+  const dDobutamine = parseFloat(document.getElementById('dose_dobutamine').value) || 0;
+  const dDopamine   = parseFloat(document.getElementById('dose_dopamine').value) || 0;
+  const dFentanyl   = parseFloat(document.getElementById('dose_fentanyl').value) || 0;
+  const dVecuronium = parseFloat(document.getElementById('dose_vecuronium').value) || 0;
+  const dKeppra     = parseFloat(document.getElementById('dose_keppra').value) || 0;
+  const dPhenobarb  = parseFloat(document.getElementById('dose_phenobarb').value) || 0;
+  const dFosph      = parseFloat(document.getElementById('dose_fosphenytoin').value) || 0;
+
+  // Antibiotics
+  setCalc('calc_ampicillin', w * 100);
+  setCalc('calc_gentamicin', w * 5);
+
+  // Cardiac
+  setCalc('calc_atropine', w * 0.02, 3);
+
+  // Dobutamine: w * dose(mcg/kg/min) * 60 / 1000 / 50 * 25  => ml/hr  (50mg/25ml = 2mg/ml)
+  setCalc('calc_dobutamine', w * dDobutamine * 60 / 1000 / 50 * 25, 2);
+
+  // Dopamine: w * dose * 60 / 1000 / 400 * 250 => ml/hr
+  setCalc('calc_dopamine', w * dDopamine * 60 / 1000 / 400 * 250, 2);
+
+  // Alprostadil: w * dose * 60 / 10
+  setCalc('calc_alpro1', w * 0.01 * 60 / 10, 3);
+  setCalc('calc_alpro2', w * 0.02 * 60 / 10, 3);
+  setCalc('calc_alpro3', w * 0.03 * 60 / 10, 3);
+  setCalc('calc_alpro4', w * 0.04 * 60 / 10, 3);
+  setCalc('calc_alpro5', w * 0.05 * 60 / 10, 3);
+
+  // Calcium Gluconate
+  setCalc('calc_cag100', w * 100);
+  setCalc('calc_cag200', w * 200);
+
+  // Epinephrine
+  setCalc('calc_epi1', w * 0.2, 2);
+  setCalc('calc_epi2', w * 0.3, 2);
+  setCalc('calc_epi3', w * 1,   2);
+
+  // Sedation / analgesia
+  setCalc('calc_ativan', w * 0.1, 3);
+  setCalc('calc_fentanyl', w * dFentanyl, 2);
+  setCalc('calc_vecuronium', w * dVecuronium, 3);
+
+  // Anticonvulsants
+  setCalc('calc_keppra', w * dKeppra, 1);
+  setCalc('calc_phenobarb', w * dPhenobarb, 1);
+  setCalc('calc_fosphenytoin', w * dFosph, 1);
+}
+
+// Initial calc on load
+recalcAll();
+updateHeaderName();
+
+function updateHeaderName() {
+  const name = document.getElementById('patientName').value.trim();
+  const el = document.getElementById('headerPatientName');
+  el.textContent = name ? '👤 ' + name : '';
+}
+
+// ── Service Worker Registration (PWA offline support) ──────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => console.log('SW registered:', reg.scope))
+      .catch(err => console.log('SW failed:', err));
+  });
+}
+
+// ── PWA Install prompt ──────────────────────────────────────────
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Show install banner
+  const banner = document.getElementById('installBanner');
+  if (banner) banner.style.display = 'flex';
+});
+
+function installPWA() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => {
+      deferredPrompt = null;
+      const banner = document.getElementById('installBanner');
+      if (banner) banner.style.display = 'none';
+    });
+  }
+}
+
+window.addEventListener('appinstalled', () => {
+  const banner = document.getElementById('installBanner');
+  if (banner) banner.style.display = 'none';
+});
+
+
+const themeIcons = { dark: '🌙', light: '☀️', clinical: '🏥', contrast: '⚡' };
+
+function setTheme(theme, el) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeIcon').textContent = themeIcons[theme];
+  // Update active state
+  document.querySelectorAll('.theme-option').forEach(o => o.classList.remove('active'));
+  if (el) el.classList.add('active');
+  // Close dropdown
+  document.getElementById('themeSwitcher').classList.remove('open');
+  // Persist
+  try { localStorage.setItem('nicu-theme', theme); } catch(e) {}
+}
+
+function toggleThemeMenu(e) {
+  e.stopPropagation();
+  document.getElementById('themeSwitcher').classList.toggle('open');
+}
+
+// Close dropdown on outside click
+document.addEventListener('click', () => {
+  document.getElementById('themeSwitcher').classList.remove('open');
+});
+
+// Restore saved theme
+(function() {
+  try {
+    const saved = localStorage.getItem('nicu-theme');
+    if (saved) {
+      const opt = document.querySelector(`.theme-option[data-theme="${saved}"]`);
+      setTheme(saved, opt);
+    }
+  } catch(e) {}
+})();
+
+
+function getExportData() {
+  const w = parseFloat(document.getElementById('weightKg').value) || 0;
+  const patient = document.getElementById('patientName').value || 'Unknown';
+  const now = new Date().toLocaleString();
+
+  const rows = [
+    ['NICU Transport Medication Calculator'],
+    ['Patient', patient],
+    ['Weight (kg)', w],
+    ['Generated', now],
+    [],
+    ['Drug', 'Route', 'Variable Dose', 'Calculated Dose', 'Unit', 'Comments'],
+    // Antibiotics
+    ['Ampicillin [250 mg vial]', 'IV', '100 mg/kg', document.getElementById('calc_ampicillin').textContent, 'mg', 'Dilute with 5 mL sterile water (50 mg/mL). Over 15 min; Q12H. Incompatible with Dopamine.'],
+    ['Gentamicin [20 mg/2 mL vial]', 'IV', '5 mg/kg', document.getElementById('calc_gentamicin').textContent, 'mg', 'Mix 2 mL + 8 mL NS → 2 mg/mL. Administer over 1 hour.'],
+    // Cardiac
+    ['Atropine Sulfate [1 mg/10 mL]', 'IV', '0.02 mg/kg', document.getElementById('calc_atropine').textContent, 'mg', 'Can repeat in 15 min, once only. Sinus bradycardia.'],
+    ['Dobutamine [250 mg/20 mL]', 'IV', document.getElementById('dose_dobutamine').value + ' mcg/kg/min', document.getElementById('calc_dobutamine').textContent, 'mL/hr', 'Mix 4 mL + 21 mL D5W → 2 mg/mL. Dose: 2–25 mcg/kg/min.'],
+    ['Dopamine [400 mg/250 mL]', 'IV', document.getElementById('dose_dopamine').value + ' mcg/kg/min', document.getElementById('calc_dopamine').textContent, 'mL/hr', 'Dose: 2–20 mcg/kg/min. Do NOT infuse through UAC.'],
+    ['Alprostadil', 'IV', '0.01 mcg/kg/min', document.getElementById('calc_alpro1').textContent, 'mL/hr', ''],
+    ['Alprostadil', 'IV', '0.02 mcg/kg/min', document.getElementById('calc_alpro2').textContent, 'mL/hr', ''],
+    ['Alprostadil', 'IV', '0.03 mcg/kg/min', document.getElementById('calc_alpro3').textContent, 'mL/hr', ''],
+    ['Alprostadil', 'IV', '0.04 mcg/kg/min', document.getElementById('calc_alpro4').textContent, 'mL/hr', ''],
+    ['Alprostadil', 'IV', '0.05 mcg/kg/min', document.getElementById('calc_alpro5').textContent, 'mL/hr', 'Watch for apnea — intubate when transporting.'],
+    // Metabolic
+    ['Calcium Gluconate 10%', 'IV', '100 mg/kg', document.getElementById('calc_cag100').textContent, 'mg', 'Dilute 1:1 → 50 mg/mL. Infuse over 30 min. Pause if HR < 100.'],
+    ['Calcium Gluconate 10%', 'IV', '200 mg/kg', document.getElementById('calc_cag200').textContent, 'mg', ''],
+    // Dextrose mixing (static)
+    ['50% Dextrose — D12%', '', '', 'Mix 57 mL D10 + 3 mL D50', '', ''],
+    ['50% Dextrose — D14%', '', '', 'Mix 54 mL D10 + 6 mL D50', '', ''],
+    ['50% Dextrose — D16%', '', '', 'Mix 51 mL D10 + 9 mL D50', '', ''],
+    ['50% Dextrose — D20%', '', '', 'Mix 45 mL D10 + 15 mL D50', '', ''],
+    // Emergency
+    ['Epinephrine 1:10000', 'IV/IO', 'Initial 0.2 mL/kg', document.getElementById('calc_epi1').textContent, 'mL', ''],
+    ['Epinephrine 1:10000', 'IV/IO', 'Subsequent 0.3 mL/kg', document.getElementById('calc_epi2').textContent, 'mL', ''],
+    ['Epinephrine 1:10000', 'ETT', '1 mL/kg', document.getElementById('calc_epi3').textContent, 'mL', ''],
+    // Sedation
+    ['Ativan / Lorazepam [2 mg/mL]', 'IV', '0.1 mg/kg', document.getElementById('calc_ativan').textContent, 'mg', 'IV push; Q6H. Monitor respiratory depression.'],
+    ['Fentanyl [100 mcg/2 mL]', 'IV', document.getElementById('dose_fentanyl').value + ' mcg/kg', document.getElementById('calc_fentanyl').textContent, 'mcg', 'Dilute 1 mL + 4 mL NS → 10 mcg/mL. Slow IV push.'],
+    ['Vecuronium Bromide [10 mg vial]', 'IV', document.getElementById('dose_vecuronium').value + ' mg/kg', document.getElementById('calc_vecuronium').textContent, 'mg', 'Dilute with 10 mL NS → 1 mg/mL. IV push over 1–2 min.'],
+    // Anticonvulsants
+    ['Levetiracetam / Keppra [500 mg/5 mL]', 'IV', document.getElementById('dose_keppra').value + ' mg/kg', document.getElementById('calc_keppra').textContent, 'mg', 'Mix 4.5 mL + 25.5 mL NS → 15 mg/mL. Over 15 min.'],
+    ['Phenobarbital Sodium [65 mg/1 mL]', 'IV', document.getElementById('dose_phenobarb').value + ' mg/kg', document.getElementById('calc_phenobarb').textContent, 'mg', 'Mix 1 mL + 5.5 mL NS/D5W/D10. Over 15 min.'],
+    ['Fosphenytoin [100 mg PE/2 mL]', 'IV', document.getElementById('dose_fosphenytoin').value + ' mg/kg', document.getElementById('calc_fosphenytoin').textContent, 'mg', 'Mix 2 mL + 8 mL NS → 10 mg/mL. Loading dose: 20 mg/kg.'],
+  ];
+  return { rows, patient };
+}
+
+function downloadExcel() {
+  const { rows, patient } = getExportData();
+
+  // Build worksheet data with styling hints via aoa_to_sheet
+  const wb = XLSX.utils.book_new();
+
+  // Separate header rows from data
+  const wsData = rows;
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+  // Column widths
+  ws['!cols'] = [
+    { wch: 42 }, // Drug
+    { wch: 9  }, // Route
+    { wch: 20 }, // Variable Dose
+    { wch: 16 }, // Calculated Dose
+    { wch: 10 }, // Unit
+    { wch: 60 }, // Comments
+  ];
+
+  // Merge title cell A1 across all cols
+  ws['!merges'] = [{ s:{r:0,c:0}, e:{r:0,c:5} }];
+
+  XLSX.utils.book_append_sheet(wb, ws, "Medication Calculator");
+
+  const safeName = patient.replace(/[^a-z0-9]/gi, '_') || 'Patient';
+  XLSX.writeFile(wb, `NICU_Meds_${safeName}_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+function downloadHTML() {
+  // Snapshot current DOM with all filled values baked in
+  const clone = document.documentElement.cloneNode(true);
+
+  // Replace each input with its current value displayed as text so it's static
+  clone.querySelectorAll('input').forEach(input => {
+    const span = document.createElement('span');
+    span.textContent = input.value;
+    span.style.cssText = input.classList.contains('dose-input-green')
+      ? 'font-family:monospace;color:#10b981;background:#052e1a;border:1.5px solid #065f46;border-radius:6px;padding:6px 10px;display:inline-block;'
+      : 'font-family:sans-serif;color:#10b981;background:#052e1a;border:1.5px solid #065f46;border-radius:8px;padding:11px 14px;display:inline-block;width:100%;';
+    input.replaceWith(span);
+  });
+
+  // Remove the export buttons so the snapshot is clean
+  clone.querySelectorAll('button').forEach(b => b.remove());
+
+  const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const patient = document.getElementById('patientName').value.replace(/[^a-z0-9]/gi, '_') || 'Patient';
+  a.href = url;
+  a.download = `NICU_Meds_${patient}_${new Date().toISOString().slice(0,10)}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+<!-- PWA Install Banner -->
+<div id="installBanner" style="
+  display:none;
+  position:fixed;
+  bottom:0; left:0; right:0;
+  background:linear-gradient(135deg,#0d2137,#071526);
+  border-top:2px solid #00c896;
+  padding:14px 20px;
+  align-items:center;
+  gap:14px;
+  z-index:999;
+  box-shadow:0 -4px 24px rgba(0,200,150,0.15);
+  font-family:'Sora',sans-serif;
+">
+  <span style="font-size:1.6rem;">📱</span>
+  <div style="flex:1;">
+    <div style="color:#fff;font-weight:600;font-size:0.9rem;">Install NICU Meds App</div>
+    <div style="color:rgba(255,255,255,0.55);font-size:0.75rem;margin-top:2px;">Add to home screen · Works offline · No App Store needed</div>
+  </div>
+  <button onclick="installPWA()" style="
+    background:#00c896;color:#000;border:none;
+    padding:10px 20px;border-radius:8px;
+    font-weight:700;font-size:0.85rem;
+    cursor:pointer;font-family:'Sora',sans-serif;
+    white-space:nowrap;
+  ">Install</button>
+  <button onclick="document.getElementById('installBanner').style.display='none'" style="
+    background:transparent;border:1px solid rgba(255,255,255,0.2);
+    color:rgba(255,255,255,0.5);padding:10px 14px;
+    border-radius:8px;cursor:pointer;font-size:0.8rem;
+    font-family:'Sora',sans-serif;
+  ">✕</button>
+</div>
+
+</body>
+</html>
